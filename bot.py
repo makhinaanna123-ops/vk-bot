@@ -65,11 +65,11 @@ def get_weather():
     wd = msk_time.weekday() # 0-Пн, 1-Вт, 2-Ср, 3-Чт, 4-Пт, 5-Сб, 6-Вс
     hour = msk_time.hour
 
-    is_active = False
-    if wd == 2 and 0 <= hour <= 17: is_active = True     # Ср: 00:00 - 17:59
-    elif wd == 4 and 0 <= hour <= 17: is_active = True   # Пт: 00:00 - 17:59
-    elif wd == 5 and 6 <= hour <= 15: is_active = True   # Сб: 06:00 - 15:59
-    elif wd == 6 and 6 <= hour <= 15: is_active = True   # Вс: 06:00 - 15:59
+   is_active = False
+if wd == 2 and 0 <= hour <= 23: is_active = True     # Ср: 00:00–23:59
+elif wd == 4 and 0 <= hour <= 23: is_active = True   # Пт: 00:00–23:59
+elif wd == 5 and 6 <= hour <= 23: is_active = True   # Сб: 06:00–23:59
+elif wd == 6 and 6 <= hour <= 23: is_active = True   # Вс: 06:00–23:59
 
     if not is_active:
         return "Сейчас нет активных погодных явлений. Лес спокоен."
