@@ -22,14 +22,10 @@ MAX_DURABILITY = 100
 START_DURABILITY = 80 
 
 START_DEADWOOD = 90
-DEADWOOD_INCREASE = 30
 START_BRANCH = 90
-BRANCH_DECAY = 15
 START_TRASH = 90
-TRASH_INCREASE = 30
 
 START_SMELL = 60
-SMELL_DECAY = 10
 SMELL_REPAIR = 5
 
 DEADWOOD_LOCS = {
@@ -69,7 +65,6 @@ def get_weather():
     wd = msk_time.weekday() # 0-Пн, 1-Вт, 2-Ср, 3-Чт, 4-Пт, 5-Сб, 6-Вс
     hour = msk_time.hour
 
-    # --- ПРОВЕРКА НА РОЛЕВОЙ ДЕНЬ (Только Ср, Пт, Сб, Вс) ---
     is_active = False
     if wd == 2 and 0 <= hour <= 17: is_active = True     # Ср: 00:00 - 17:59
     elif wd == 4 and 0 <= hour <= 17: is_active = True   # Пт: 00:00 - 17:59
@@ -79,23 +74,19 @@ def get_weather():
     if not is_active:
         return "Сегодня не ролевой день."
 
-    # --- ЕСЛИ РОЛЕВОЙ ДЕНЬ, ВЫДАЕМ ПОГОДУ ---
-
-    # Проверка на ночь (с 00:00 до 06:00 относится к предыдущему дню)
     if 0 <= hour < 6:
         prev_day = (wd - 1) % 7
-        if prev_day == 2: # Ночь со среды на четверг
+        if prev_day == 2:
             return "Последние отблески света тонут в сгущающихся сумерках, и ночь неслышно накрывает лес своим темным покрывалом. Мороз крепчает, сковывая все невидимым панцирем. Холодный свет луны заливает снег, превращая его в серебристое покрывало. Воздух неподвижен и жгуч: каждый вдох обжигает горло, а выдох оседает белым облачком.\nТемпература: -7°С"
-        elif prev_day == 4: # Ночь с пятницы на субботу
+        elif prev_day == 4:
             return "Снегопад и не думает стихать. Он тянется сквозь помрачневший покров все той же плотной, тяжелой пеленой. Небо и земля слились в сплошной мутной черноте, и лишь снег светится в ней бледным, призрачным блеском.\nТемпература: -13°С.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: -1 попытка на нахождение дичи."
-        elif prev_day == 5: # Ночь с субботы на воскресенье
+        elif prev_day == 5:
             return "С приходом сумерек стужа крепчает, наливаясь силой. Луна поднялась высоко и льет на снег ровное, призрачное сияние. Ветер угомонился, но воздух стоит такой густой и жгучий, что каждый вдох оставляет в горле сухой, царапающий след. Находиться за пределами лагеря в такую ночь опасно.\nТемпература: -14°С.\n❗ ОСОБАЯ ОПАСНОСТЬ\nДебафф: Целитель крутит колесо на заболевание \"Белый кашель\" для тех, кто покидал пределы лагеря."
-        elif prev_day == 6: # Ночь с воскресенья на понедельник
+        elif prev_day == 6:
             return "Ночь незаметно опускается на могучие земли племен, принося с собой безмолвие. Небесный свод затянут ровной, невысокой пеленой, сквозь которую сеется мелкий, ленивый снежок, что не спешит, а медленно кружит, опускаясь на ветки и сугробы. Ни ветра, ни скрипа, ни дальнего крика — только беззвучное падение снежинок да едва различимый мягкий шорох, когда они касаются земли.\nТемпература: -6°С."
         else:
             return "Сейчас ночь, лес погружен во тьму."
 
-    # Среда
     if wd == 2:
         if 18 <= hour < 19:
             return "Земли после промозглой ночи укутаны плотной пеленой осевшего тумана, который стелется низко, пряча дальние деревья в мутной дымке. Мельчайшие ледяные иглы оседают инеем на каждой ветке, одевая ее в тонкую серебряную коросту. Сквозь мглу, еще не сошедшую с ночи, изредка пролетают редкие снежные хлопья и беззвучно ложатся на зимний покров.\nТемпература: -5°С, ощущается как -15°С из-за влажности.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: Каждая пойманная дичь - хилая."
@@ -106,7 +97,6 @@ def get_weather():
         elif hour == 23:
             return "Последние отблески света тонут в сгущающихся сумерках, и ночь неслышно накрывает лес своим темным покрывалом. Мороз крепчает, сковывая все невидимым панцирем. Холодный свет луны заливает снег, превращая его в серебристое покрывало. Воздух неподвижен и жгуч: каждый вдох обжигает горло, а выдох оседает белым облачком.\nТемпература: -7°С"
 
-    # Пятница
     elif wd == 4:
         if 18 <= hour < 19:
             return "Рассветное небо разгорается медленно, но свет с него льется холодный, точно сквозь толщу льда. Воздух сухой и жгучий, от него слезятся глаза и немеет нос. Редкие ледяные хлопья, что сеются сверху, подхватывает ветер и превращает в снежную пыль, хлещущую по морде. Снег под лапами жесткий, схваченный тонкой коркой наста, что неприятно морозит подушечки лап.\nТемпература: -8°С."
@@ -115,9 +105,8 @@ def get_weather():
         elif 21 <= hour < 23:
             return "С последними лучами заходящего солнца снегопад разошелся не на шутку. Небо окончательно слилось с землей в сплошной белой мгле, и уже не понять, где кончаются тучи и начинается лес. Крупные хлопья сменились плотной, тяжелой крупой, которая сечет морду и забивается в мех, а ветер усилился, подхватывая снег с земли и швыряя его в глаза.\nТемпература: -12°С.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: -1 попытка на нахождение дичи."
         elif hour == 23:
-            return "Снегопад и не думает стихать. Он тянется сквозь помрачневший покров все той же плотной, тяжелой пеленой. Небо и земля слились в сплошной мутной черноте, и лишь снег светится в ней бледным, призрачным блеском.\nТемпература: -13°С.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: -1 попытка на нахождение дичи."
+            return "Снегопад и не думает стихать. Он тянется сквозь помрачневший покров все той же плотной, тяжелой пеленой. Небо и земля слились в сплошной мутной черноте, и лишь снег светится в ней бледным, призрачным блеском.\nТемпература: -13°С.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: -1 попытка на на нахождение дичи."
 
-    # Суббота
     elif wd == 5:
         if 16 <= hour < 17:
             return "Рассветное небо затянуто мглистой пеленой, сквозь которую едва сочится бледный, холодный свет. Снегопад еще идет, но заметно выдохся и ослаб; редкие хлопья лениво кружатся в воздухе, создавая непроглядную снежную дымку, сквозь которую дальние стволы проступают смутными, серыми тенями.\nТемпература: -11°С.\n❗ОСОБАЯ ОПАСНОСТЬ\nДебафф: -1 попытка на нахождение дичи."
@@ -128,7 +117,6 @@ def get_weather():
         elif hour == 23:
             return "С приходом сумерек стужа крепчает, наливаясь силой. Луна поднялась высоко и льет на снег ровное, призрачное сияние. Ветер угомонился, но воздух стоит такой густой и жгучий, что каждый вдох оставляет в горле сухой, царапающий след. Находиться за пределами лагеря в такую ночь опасно.\nТемпература: -14°С.\n❗ ОСОБАЯ ОПАСНОСТЬ\nДебафф: Целитель крутит колесо на заболевание \"Белый кашель\" для тех, кто покидал пределы лагеря."
 
-    # Воскресенье
     elif wd == 6:
         if 16 <= hour < 17:
             return "Утро приходит с переменой: стужа, всю ночь сжимавшая лес, понемногу отступает. Небо затянуто ровной, светлой пеленой, сквозь которую сочится мягкий, рассеянный свет, уже не колкий, а приглушенный. Луна побледнела и растаяла в вышине, а звезды погасли одна за другой, уступая месту выходящему солнцу.\nТемпература: -8°С."
@@ -140,7 +128,6 @@ def get_weather():
             return "Ночь незаметно опускается на могучие земли племен, принося с собой безмолвие. Небесный свод затянут ровной, невысокой пеленой, сквозь которую сеется мелкий, ленивый снежок, что не спешит, а медленно кружит, опускаясь на ветки и сугробы. Ни ветра, ни скрипа, ни дальнего крика — только беззвучное падение снежинок да едва различимый мягкий шорох, когда они касаются земли.\nТемпература: -6°С."
 
     return "Сейчас нет активных погодных явлений. Лес спокоен."
-
 
 # ================== КОМАНДЫ И ОХОТА ==================
 SIMPLE_COMMANDS = {
@@ -198,7 +185,18 @@ HUNT_TARGETS = {
     "землеройки": hunt4("Вы настигли тощую землеройку.", "Вы настигли нормальную землеройку.", "Вы настигли упитанную землеройку.", "Запах землеройки оборвался."), 
     "камышовки": hunt4("Вы настигли тощую камышовку.", "Вы настигли нормальную камышовку.", "Вы настигли упитанную камышовку.", "Запах камышовки оборвался."), 
     "пастушка": hunt4("Вы настигли тощего пастушка.", "Вы настигли нормального пастушка.", "Вы настигли упитанного пастушка.", "Запах пастушка оборвался."), 
-    "горлицы": hunt4("Вы настигли тощую горлицу.", "Вы настигли нормальную горлицу.", "Вы настигли упитанную горлицу.", "Запах горлицы оборвался.") 
+    "горлицы": hunt4("Вы настигли тощую горлицу.", "Вы настигли нормальную горлицу.", "Вы настигли упитанную горлицу.", "Запах горлицы оборвался."),
+    "горностая": hunt4("Вы настигли хилого горностая.", "Вы настигли нормального горностая.", "Вы настигли упитанного горностая.", "Запах горностая оборвался.", weights=(25, 25, 25, 25)),
+    "ондатры": hunt4("Вы настигли хилую ондатру.", "Вы настигли нормальную ондатру.", "Вы настигли упитанную ондатру.", "Запах ондатры оборвался.", weights=(25, 25, 25, 25)),
+    "выдры": hunt4("Вы настигли хилую выдру.", "Вы настигли нормальную выдру.", "Вы настигли упитанную выдру.", "Запах выдры оборвался.", weights=(25, 25, 25, 25)),
+    "утки": hunt4("Вы настигли хилую утку.", "Вы настигли нормальную утку.", "Вы настигли упитанную утку.", "Запах утки оборвался.", weights=(25, 25, 25, 25)),
+    "каравайки": hunt4("Вы настигли хилую каравайку.", "Вы настигли нормальную каравайку.", "Вы настигли упитанную каравайку.", "Запах каравайки оборвался.", weights=(25, 25, 25, 25)),
+    "судака": hunt4("Вы настигли хилого судака.", "Вы настигли нормального судака.", "Вы настигли упитанного судака.", "Запах судака оборвался.", weights=(25, 25, 25, 25)),
+    "сома": hunt4("Вы настигли хилого сома.", "Вы настигли нормального сома.", "Вы настигли упитанного сома.", "Запах сома оборвался.", weights=(25, 25, 25, 25)),
+    "ворона": hunt4("Вы настигли хилого ворона.", "Вы настигли нормального ворона.", "Вы настигли упитанного ворона.", "Запах ворона оборвался.", weights=(25, 25, 25, 25)),
+    "канюка": hunt4("Вы настигли хилого канюка.", "Вы настигли нормального канюка.", "Вы настигли упитанного канюка.", "Запах канюка оборвался.", weights=(25, 25, 25, 25)),
+    "орлана": hunt4("Вы настигли хилого орлана.", "Вы настигли нормального орлана.", "Вы настигли упитанного орлана.", "Запах орлана оборвался.", weights=(25, 25, 25, 25)),
+    "гадюки": hunt4("Вы настигли хилую гадюку.", "Вы настигли нормальную гадюку.", "Вы настигли упитанную гадюку.", "Запах гадюки оборвался.", weights=(25, 25, 25, 25)),
 }
 
 TRACK_PREFIX = "выслеживать "
@@ -283,27 +281,27 @@ def apply_time_changes(player):
                 b["last_decay"] += weeks * WEEK_SECONDS
                 
     for loc, data in player.get("deadwood", {}).items():
-        weeks = int((now - data["last_decay"]) // WEEK_SECONDS)
-        if weeks > 0:
-            data["percent"] = min(100, data["percent"] + DEADWOOD_INCREASE * weeks)
-            data["last_decay"] += weeks * WEEK_SECONDS
+        periods = int((now - data["last_decay"]) // TWO_DAYS_SECONDS)
+        if periods > 0:
+            data["percent"] = max(0, data["percent"] - 15 * periods)
+            data["last_decay"] += periods * TWO_DAYS_SECONDS
             
     for loc, data in player.get("branches", {}).items():
-        weeks = int((now - data["last_decay"]) // WEEK_SECONDS)
-        if weeks > 0:
-            data["percent"] = max(0, data["percent"] - BRANCH_DECAY * weeks)
-            data["last_decay"] += weeks * WEEK_SECONDS
+        periods = int((now - data["last_decay"]) // TWO_DAYS_SECONDS)
+        if periods > 0:
+            data["percent"] = max(0, data["percent"] - 15 * periods)
+            data["last_decay"] += periods * TWO_DAYS_SECONDS
             
     for loc, data in player.get("trash", {}).items():
-        weeks = int((now - data["last_decay"]) // WEEK_SECONDS)
-        if weeks > 0:
-            data["percent"] = min(100, data["percent"] + TRASH_INCREASE * weeks)
-            data["last_decay"] += weeks * WEEK_SECONDS
+        periods = int((now - data["last_decay"]) // TWO_DAYS_SECONDS)
+        if periods > 0:
+            data["percent"] = max(0, data["percent"] - 15 * periods)
+            data["last_decay"] += periods * TWO_DAYS_SECONDS
             
     for camp, data in player.get("smell", {}).items():
         periods = int((now - data["last_decay"]) // TWO_DAYS_SECONDS)
         if periods > 0:
-            data["percent"] = max(0, data["percent"] - SMELL_DECAY * periods)
+            data["percent"] = max(0, data["percent"] - 15 * periods)
             data["last_decay"] += periods * TWO_DAYS_SECONDS
 
 # ================== ГЕНЕРАТОРЫ КЛАВИАТУР ==================
@@ -375,21 +373,27 @@ def handle_message(text, player):
 
     if "проверить запах границ грозового племени" in text:
         p = player["smell"]["гроза"]["percent"]
-        return f"Процент запаха границ Грозового племени составляет — {p}%.\nВы хотите обновить запах границ?", get_yes_no_kb("smell", target_id="гроза")
+        msg = f"Процент запаха границ Грозового племени составляет — {p}%."
+        if p <= 60: msg += "\nЗапах выветрился. На территорию может проникнуть чужак."
+        msg += "\nВы хотите обновить запах границ?"
+        return msg, get_yes_no_kb("smell", target_id="гроза")
         
     if "проверить запах границ речного племени" in text:
         p = player["smell"]["река"]["percent"]
-        return f"Процент запаха границ Речного племени составляет — {p}%.\nВы хотите обновить запах границ?", get_yes_no_kb("smell", target_id="река")
+        msg = f"Процент запаха границ Речного племени составляет — {p}%."
+        if p <= 60: msg += "\nЗапах выветрился. На территорию может проникнуть чужак."
+        msg += "\nВы хотите обновить запах границ?"
+        return msg, get_yes_no_kb("smell", target_id="река")
 
     hunt_result = try_hunt(text)
     if hunt_result is not None: return hunt_result, None
 
     if "проверить участок на наличие валежника" in text:
-        return "Какой участок вы хотите проверить на наличие валежника?", get_locations_kb("deadwood_select", DEADWOOD_LOCS)
-    if "проверить прочность веток" in text:
+        return "Какой участок вы хотите проверить?", get_locations_kb("deadwood_select", DEADWOOD_LOCS)
+    if "проверить на участке прочность веток" in text:
         return "Где вы хотите проверить прочность веток?", get_locations_kb("branches_select", BRANCH_LOCS)
     if "проверить участок реки на наличие мусора" in text:
-        return "Какой участок вы хотите проверить на наличие мусора?", get_locations_kb("trash_select", TRASH_LOCS)
+        return "Какой участок вы хотите проверить?", get_locations_kb("trash_select", TRASH_LOCS)
 
     return None, None
 
@@ -436,7 +440,9 @@ for event in longpoll.listen():
         elif action == "deadwood_select":
             loc = payload["target"]
             p = player["deadwood"][loc]["percent"]
-            msg = f"Процент заваленности валежником {DEADWOOD_LOCS[loc]} составляет — {p}%.\nОчистить участок?"
+            msg = f"Процент очищенности {DEADWOOD_LOCS[loc]} составляет — {p}%."
+            if p < 60: msg += "\nС 60% считается что участок сильно замусорен и подлежит полной очистке."
+            msg += "\nОчистить участок?"
             edit_message(peer_id, cmid, msg, get_yes_no_kb("deadwood", target_id=loc))
             vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
@@ -450,7 +456,9 @@ for event in longpoll.listen():
         elif action == "trash_select":
             loc = payload["target"]
             p = player["trash"][loc]["percent"]
-            msg = f"Процент замусоренности {TRASH_LOCS[loc]} составляет — {p}%.\nОчистить участок?"
+            msg = f"Процент очищенности {TRASH_LOCS[loc]} составляет — {p}%."
+            if p < 60: msg += "\nС 60% считается что участок сильно замусорен и подлежит полной очистке."
+            msg += "\nОчистить участок?"
             edit_message(peer_id, cmid, msg, get_yes_no_kb("trash", target_id=loc))
             vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
@@ -469,59 +477,66 @@ for event in longpoll.listen():
             elif action_type == "deadwood":
                 grammar_loc = DEADWOOD_LOCS[target]
                 if val == "yes":
-                    player["deadwood"][target]["percent"] = max(0, player["deadwood"][target]["percent"] - 15)
+                    add_val = random.randint(8, 10)
+                    player["deadwood"][target]["percent"] = min(100, player["deadwood"][target]["percent"] + add_val)
                     p = player["deadwood"][target]["percent"]
-                    if p <= 50:
-                        msg = f"Процент заваленности валежником {grammar_loc} составляет — {p}%.\nВы очистили участок. Теперь он выглядит опрятнее."
-                        edit_message(peer_id, cmid, msg, None)
-                    else:
-                        msg = f"Процент заваленности валежником {grammar_loc} составляет — {p}%.\nНа участке остались остатки валежника. Очистить участок?"
-                        edit_message(peer_id, cmid, msg, get_yes_no_kb("deadwood", target_id=target))
+                    
+                    msg = f"Процент очищенности {grammar_loc} составляет — {p}%."
+                    if p < 60: msg += "\nС 60% считается что участок сильно замусорен и подлежит полной очистке."
+                    msg += "\nОчистить участок?"
+                    edit_message(peer_id, cmid, msg, get_yes_no_kb("deadwood", target_id=target))
                 else:
                     p = player["deadwood"][target]["percent"]
-                    msg = f"Процент заваленности валежником {grammar_loc} составляет — {p}%.\nВы решили не трогать валежник."
+                    msg = f"Процент очищенности {grammar_loc} составляет — {p}%.\nВы решили не трогать валежник."
                     edit_message(peer_id, cmid, msg, None)
                 vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
             elif action_type == "branches":
                 grammar_loc = BRANCH_LOCS[target]
                 if val == "yes":
-                    player["branches"][target]["percent"] = min(100, player["branches"][target]["percent"] + 5)
+                    add_val = random.randint(8, 10)
+                    player["branches"][target]["percent"] = min(100, player["branches"][target]["percent"] + add_val)
                     p = player["branches"][target]["percent"]
-                    msg = f"Процент прочности веток {grammar_loc} составляет — {p}%"
+                    msg = f"Процент прочности веток {grammar_loc} составляет — {p}%\nСломать ветку?"
+                    edit_message(peer_id, cmid, msg, get_yes_no_kb("branches", target_id=target))
                 else:
                     p = player["branches"][target]["percent"]
                     msg = f"Процент прочности веток {grammar_loc} составляет — {p}%.\nВы решили не трогать ветку."
-                edit_message(peer_id, cmid, msg, None)
+                    edit_message(peer_id, cmid, msg, None)
                 vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
             elif action_type == "trash":
                 grammar_loc = TRASH_LOCS[target]
                 if val == "yes":
-                    player["trash"][target]["percent"] = max(0, player["trash"][target]["percent"] - 15)
+                    add_val = random.randint(8, 10)
+                    player["trash"][target]["percent"] = min(100, player["trash"][target]["percent"] + add_val)
                     p = player["trash"][target]["percent"]
-                    if p <= 50:
-                        msg = f"Процент замусоренности {grammar_loc} составляет — {p}%.\nВы полностью очистили этот участок реки."
-                        edit_message(peer_id, cmid, msg, None)
-                    else:
-                        msg = f"Процент замусоренности {grammar_loc} составляет — {p}%.\nНа участке остались остатки мусора. Очистить участок?"
-                        edit_message(peer_id, cmid, msg, get_yes_no_kb("trash", target_id=target))
+                    
+                    msg = f"Процент очищенности {grammar_loc} составляет — {p}%."
+                    if p < 60: msg += "\nС 60% считается что участок сильно замусорен и подлежит полной очистке."
+                    msg += "\nОчистить участок?"
+                    edit_message(peer_id, cmid, msg, get_yes_no_kb("trash", target_id=target))
                 else:
                     p = player["trash"][target]["percent"]
-                    msg = f"Процент замусоренности {grammar_loc} составляет — {p}%.\nВы решили не трогать мусор."
+                    msg = f"Процент очищенности {grammar_loc} составляет — {p}%.\nВы решили не трогать мусор."
                     edit_message(peer_id, cmid, msg, None)
                 vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
             elif action_type == "smell":
                 name = "Грозового" if target == "гроза" else "Речного"
                 if val == "yes":
-                    player["smell"][target]["percent"] = min(100, player["smell"][target]["percent"] + SMELL_REPAIR)
+                    add_val = random.randint(5, 8)
+                    player["smell"][target]["percent"] = min(100, player["smell"][target]["percent"] + add_val)
                     p = player["smell"][target]["percent"]
+                    
                     msg = f"Обновленный процент запаха границ {name} племени составляет — {p}%."
+                    if p <= 60: msg += "\nЗапах выветрился. На территорию может проникнуть чужак."
+                    msg += "\nВы хотите обновить запах границ?"
+                    edit_message(peer_id, cmid, msg, get_yes_no_kb("smell", target_id=target))
                 else:
                     p = player["smell"][target]["percent"]
                     msg = f"Процент запаха границ {name} племени составляет — {p}%."
-                edit_message(peer_id, cmid, msg, None)
+                    edit_message(peer_id, cmid, msg, None)
                 vk.messages.sendMessageEventAnswer(event_id=event.object.event_id, user_id=user_id, peer_id=peer_id)
 
         save_data(data)
