@@ -72,7 +72,7 @@ def get_weather():
     elif wd == 6 and 6 <= hour <= 15: is_active = True   # Вс: 06:00 - 15:59
 
     if not is_active:
-        return "Сегодня не ролевой день."
+        return "Сейчас нет активных погодных явлений. Лес спокоен."
 
     if 0 <= hour < 6:
         prev_day = (wd - 1) % 7
