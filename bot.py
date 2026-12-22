@@ -512,7 +512,7 @@ def transition_timer(peer_id, msg_id, to_loc):
             vk.messages.edit(
                 peer_id=peer_id,
                 message_id=msg_id,
-                message=f"Вы движетесь к {to_loc}. Осталось {minutes_left} мин до прибытия."
+                message=f"Вы движетесь к {to_loc}. Осталось {minutes_left} минут до прибытия."
             )
         except Exception as e:
             print(f"Ошибка таймера редактирования: {e}")
@@ -793,10 +793,11 @@ def handle_message(text, player, peer_id):
 
             res = vk.messages.send(
                 peer_id=peer_id,
-                message=f"Вы движетесь от {from_loc} к {to_loc}. Осталось 15 мин до прибытия.",
+                message=f"Вы движетесь от {from_loc} к {to_loc}. Осталось 15 минут до прибытия.",
                 random_id=random.randint(1, 2 ** 31 - 1)
             )
-            threading.Thread(target=transition_timer, args=(peer_id, res['message_id'], to_loc)).start()
+            msg_id = res["message_id"] if isinstance(res, dict) else res
+            threading.Thread(target=transition_timer, args=(peer_id, msg_id, to_loc)).start()
             return None, None
         else:
             return "Неверный формат. Напиши: переход от [Локация] до [Локация]", None
