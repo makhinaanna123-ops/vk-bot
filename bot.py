@@ -504,7 +504,7 @@ def get_weather():
 
 
 def transition_timer(peer_id, cmid, to_loc):
-    timer_vk = vk_api.VkApi(token=TOKEN).get_api()
+    timer_vk = vk_api.VkApi(token=TOKEN, api_version='5.131').get_api()
     total_time = 15 * 60
     for remaining in range(total_time - 60, -1, -60):
         time.sleep(60)
@@ -744,12 +744,21 @@ def handle_message(text, player, peer_id):
             to_loc = parts[1].strip().capitalize()
 
             res = vk.messages.send(
-                peer_id=peer_id,
+                peer_ids=peer_id,
                 message=f"Вы движетесь от {from_loc} к {to_loc}. Осталось 15 минут до прибытия.",
                 random_id=random.randint(1, 2 ** 31 - 1)
             )
-            msg_id = res["message_id"] if isinstance(res, dict) else res
-            cmid = get_cmid(peer_id, msg_id)
+
+            cmid = None
+            if isinstance(res, list) and res:
+                cmid = res[0].get("conversation_message_id")
+            elif isinstance(res, dict):
+                cmid = res.get("conversation_message_id")
+
+            if not cmid:
+                msg_id = res[0].get("message_id") if isinstance(res, list) and res else (
+                    res.get("message_id") if isinstance(res, dict) else res)
+                cmid = get_cmid(peer_id, msg_id)
 
             threading.Thread(
                 target=transition_timer,
@@ -860,7 +869,7 @@ def handle_message(text, player, peer_id):
     return None, None
 
 
-vk_session = vk_api.VkApi(token=TOKEN)
+vk_session = vk_api.VkApi(token=TOKEN, api_version='5.131')
 vk = vk_session.get_api()
 longpoll = VkBotLongPoll(vk_session, group_id=GROUP_ID)
 
