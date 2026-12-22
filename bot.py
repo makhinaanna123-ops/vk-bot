@@ -810,17 +810,23 @@ def handle_message(text, player, peer_id):
         if cmd == "посадить":
             existing = player["plants"][tribe].get(plant_key)
             if existing and existing["growth"] < 100:
-                return f"Растение {existing['name']} уже посажено (рост {existing['growth']}%).", None
-            player["plants"][tribe][plant_key] = {"name": plant_name, "growth": 0}
-            return f"Вы посадили {plant_name}. Текущий процент роста составляет — 0%.", None
+                return f'Растение "{existing["name"]}" уже посажено (рост {existing["growth"]}%).', None
+            player["plants"][tribe][plant_key] = {
+                "name": plant_name,
+                "growth": 0,
+                "last_care": None,
+                "care_streak": 0
+            }
+            return f'Вы посадили "{plant_name}". Текущий процент роста составляет — 0%.', None
 
         if cmd == "осмотреть":
             pl = player["plants"][tribe].get(plant_key)
             if not pl:
-                return f"Вы ещё не посадили {plant_name} в племени {tribe.capitalize()}.", None
+                tribe_name = "Речном" if tribe == "река" else "Грозовом"
+                return f"Вы ещё не посадили {plant_name} в {tribe_name} племени.", None
             if pl["growth"] >= 100:
-                return f"Вы успешно вырастили {pl['name']}.", None
-            msg = f"Текущий процент роста {pl['name']} составляет — {pl['growth']}%. Хотите полить/разрыхлить землю?"
+                return f'Вы успешно вырастили "{pl["name"]}".', None
+            msg = f'Текущий процент роста "{pl["name"]}" составляет — {pl["growth"]}%. Хотите полить/разрыхлить землю?'
             return msg, get_plant_care_kb(tribe, plant_key)
 
     if text == "охота":
@@ -1062,18 +1068,34 @@ for event in longpoll.listen():
             pl = player.get("plants", {}).get(tribe, {}).get(plant_key)
 
             if pl:
-                if pl["growth"] < 100:
-                    add_val = random.randint(5, 8)
+                last = pl.get("last_care")
+                streak = pl.get("care_streak", 0)
+                if last == care:
+                    streak += 1
+                else:
+                    streak = 1
+                pl["last_care"] = care
+                pl["care_streak"] = streak
+
+                if streak >= 3:
+                    del player["plants"][tribe][plant_key]
+                    if care == "water":
+                        msg = f'Вы слишком много поливали "{pl["name"]}", и оно погибло от переувлажнения.'
+                    else:
+                        msg = f'Вы слишком много раз рыхлили землю. Корни повреждены, и "{pl["name"]}" погибло.'
+                    edit_message(peer_id, cmid, msg, None)
+                else:
+                    add_val = random.randint(2, 5)
                     pl["growth"] = min(100, pl["growth"] + add_val)
 
-                if pl["growth"] >= 100:
-                    edit_message(peer_id, cmid, f"Вы успешно вырастили {pl['name']}.", None)
-                else:
-                    if care == "water":
-                        msg = f"Вы полили {pl['name']}. Текущий процент роста составляет — {pl['growth']}%."
+                    if pl["growth"] >= 100:
+                        msg = f'Вы успешно вырастили "{pl["name"]}".'
                     else:
-                        msg = f"Вы разрыхлили землю у {pl['name']}. Текущий процент роста составляет — {pl['growth']}%."
-                    edit_message(peer_id, cmid, msg, get_plant_care_kb(tribe, plant_key))
+                        if care == "water":
+                            msg = f'Вы полили "{pl["name"]}". Текущий процент роста составляет — {pl["growth"]}%.'
+                        else:
+                            msg = f'Вы разрыхлили землю у "{pl["name"]}". Текущий процент роста составляет — {pl["growth"]}%.'
+                    edit_message(peer_id, cmid, msg, None)
             else:
                 edit_message(peer_id, cmid, "Растение не найдено.", None)
 
