@@ -702,15 +702,17 @@ def get_cmid(peer_id, msg_id):
     try:
         history = vk.messages.getHistory(peer_id=peer_id, count=15)
         for item in history.get("items", []):
-            if item.get("message_id") == msg_id:
+            if item.get("id") == msg_id or item.get("message_id") == msg_id:
                 return item["conversation_message_id"]
     except Exception as e:
         print(f"Ошибка getHistory: {e}")
     try:
-        return vk.messages.getById(message_ids=msg_id)["items"][0]["conversation_message_id"]
+        items = vk.messages.getById(message_ids=msg_id).get("items", [])
+        if items:
+            return items[0]["conversation_message_id"]
     except Exception as e:
         print(f"Ошибка getById: {e}")
-        return msg_id
+    return msg_id
 
 
 def send_message(peer_id, message, keyboard=None):
