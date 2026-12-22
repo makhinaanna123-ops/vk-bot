@@ -517,16 +517,7 @@ def transition_timer(peer_id, cmid, to_loc):
                 message=text
             )
         except Exception as e:
-            print(f"Ошибка таймера: {e}")
-            try:
-                time.sleep(3)
-                timer_vk.messages.edit(
-                    peer_id=peer_id,
-                    cmid=cmid,
-                    message=text
-                )
-            except Exception as e2:
-                print(f"Повторная ошибка таймера: {e2}")
+            print(f"Ошибка таймера (peer_id={peer_id}, cmid={cmid}): {e}")
 
     try:
         timer_vk.messages.edit(
@@ -707,6 +698,21 @@ def parse_plant_command(raw_text):
     return cmd, plant_name, tribe
 
 
+def get_cmid(peer_id, msg_id):
+    try:
+        history = vk.messages.getHistory(peer_id=peer_id, count=15)
+        for item in history.get("items", []):
+            if item.get("message_id") == msg_id:
+                return item["conversation_message_id"]
+    except Exception as e:
+        print(f"Ошибка getHistory: {e}")
+    try:
+        return vk.messages.getById(message_ids=msg_id)["items"][0]["conversation_message_id"]
+    except Exception as e:
+        print(f"Ошибка getById: {e}")
+        return msg_id
+
+
 def send_message(peer_id, message, keyboard=None):
     params = {"peer_id": peer_id, "message": message, "random_id": random.randint(1, 2 ** 31 - 1)}
     if keyboard:
@@ -725,6 +731,32 @@ def edit_message(peer_id, cmid, message, keyboard=None):
 def handle_message(text, player, peer_id):
     raw_text = text.strip()
     text = raw_text.lower()
+
+    if "переход от " in text and " до " in text:
+        player["step"] = "idle"
+        player["selected"] = None
+        body = text.split("переход от ", 1)[1]
+        parts = body.split(" до ", 1)
+        if len(parts) == 2:
+            from_loc = parts[0].strip()
+            to_loc = parts[1].strip().capitalize()
+
+            res = vk.messages.send(
+                peer_id=peer_id,
+                message=f"Вы движетесь от {from_loc} к {to_loc}. Осталось 15 минут до прибытия.",
+                random_id=random.randint(1, 2 ** 31 - 1)
+            )
+            msg_id = res["message_id"] if isinstance(res, dict) else res
+            cmid = get_cmid(peer_id, msg_id)
+
+            threading.Thread(
+                target=transition_timer,
+                args=(peer_id, cmid, to_loc),
+                daemon=True
+            ).start()
+            return None, None
+        else:
+            return "Неверный формат. Напиши: переход от [Локация] до [Локация]", None
 
     if player.get("step") == "hunt_wait_animal":
         if text in HUNT_DATA:
@@ -794,33 +826,6 @@ def handle_message(text, player, peer_id):
 
     if text == "погода":
         return get_weather(), None
-
-    if text.startswith("переход от ") and " до " in text:
-        body = text.replace("переход от ", "", 1)
-        parts = body.split(" до ", 1)
-        if len(parts) == 2:
-            from_loc = parts[0].strip()
-            to_loc = parts[1].strip().capitalize()
-
-            res = vk.messages.send(
-                peer_id=peer_id,
-                message=f"Вы движетесь от {from_loc} к {to_loc}. Осталось 15 минут до прибытия.",
-                random_id=random.randint(1, 2 ** 31 - 1)
-            )
-            msg_id = res["message_id"] if isinstance(res, dict) else res
-            try:
-                cmid = vk.messages.getById(message_ids=msg_id)["items"][0]["conversation_message_id"]
-            except Exception:
-                cmid = msg_id
-
-            threading.Thread(
-                target=transition_timer,
-                args=(peer_id, cmid, to_loc),
-                daemon=True
-            ).start()
-            return None, None
-        else:
-            return "Неверный формат. Напиши: переход от [Локация] до [Локация]", None
 
     if "починка" in text and ("речное" in text or "река" in text):
         return "Что хотите проверить?", get_repair_menu_kb("река")
