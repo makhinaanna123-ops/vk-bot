@@ -503,29 +503,39 @@ def get_weather():
     return "Сейчас нет активных погодных явлений. Лес спокоен."
 
 
-def transition_timer(peer_id, msg_id, to_loc):
+def transition_timer(peer_id, cmid, to_loc):
+    timer_vk = vk_api.VkApi(token=TOKEN).get_api()
     total_time = 15 * 60
     for remaining in range(total_time - 60, -1, -60):
         time.sleep(60)
         minutes_left = remaining // 60
+        text = f"Вы движетесь к {to_loc}. Осталось {minutes_left} минут до прибытия."
         try:
-            vk.messages.edit(
+            timer_vk.messages.edit(
                 peer_id=peer_id,
-                message_id=msg_id,
-                message=f"Вы движетесь к {to_loc}. Осталось {minutes_left} минут до прибытия."
+                cmid=cmid,
+                message=text
             )
         except Exception as e:
-            print(f"Ошибка таймера редактирования: {e}")
-            break
+            print(f"Ошибка таймера: {e}")
+            try:
+                time.sleep(3)
+                timer_vk.messages.edit(
+                    peer_id=peer_id,
+                    cmid=cmid,
+                    message=text
+                )
+            except Exception as e2:
+                print(f"Повторная ошибка таймера: {e2}")
 
     try:
-        vk.messages.edit(
+        timer_vk.messages.edit(
             peer_id=peer_id,
-            message_id=msg_id,
+            cmid=cmid,
             message=f"Вы добрались до {to_loc}."
         )
     except Exception as e:
-        print(f"Ошибка финального редактирования: {e}")
+        print(f"Ошибка финала: {e}")
 
 
 def load_data():
@@ -786,7 +796,8 @@ def handle_message(text, player, peer_id):
         return get_weather(), None
 
     if text.startswith("переход от ") and " до " in text:
-        parts = text[10:].split(" до ")
+        body = text.replace("переход от ", "", 1)
+        parts = body.split(" до ", 1)
         if len(parts) == 2:
             from_loc = parts[0].strip()
             to_loc = parts[1].strip().capitalize()
@@ -797,7 +808,16 @@ def handle_message(text, player, peer_id):
                 random_id=random.randint(1, 2 ** 31 - 1)
             )
             msg_id = res["message_id"] if isinstance(res, dict) else res
-            threading.Thread(target=transition_timer, args=(peer_id, msg_id, to_loc)).start()
+            try:
+                cmid = vk.messages.getById(message_ids=msg_id)["items"][0]["conversation_message_id"]
+            except Exception:
+                cmid = msg_id
+
+            threading.Thread(
+                target=transition_timer,
+                args=(peer_id, cmid, to_loc),
+                daemon=True
+            ).start()
             return None, None
         else:
             return "Неверный формат. Напиши: переход от [Локация] до [Локация]", None
