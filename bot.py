@@ -441,6 +441,60 @@ SIMPLE_COMMANDS = {
     }
 }
 
+RESOURCE_DATA = {
+    "добыть смолу": {
+        "resource": "смола",
+        "results": [
+            "Вы добыли одну единицу смолы.",
+            "Вы добыли две единицы смолы.",
+            "Вы не смогли добыть смолу. Она слишком застыла и не поддалась когтям."
+        ],
+        "weights": [50, 20, 30],
+        "amounts": [1, 2, 0]
+    },
+    "добыть глину": {
+        "resource": "глина",
+        "results": [
+            "Вы добыли одну единицу глины.",
+            "Вы добыли две единицы глины.",
+            "Вы не смогли добыть глину. Пласт оказался слишком плотным и не поддался когтям."
+        ],
+        "weights": [50, 20, 30],
+        "amounts": [1, 2, 0]
+    },
+    "добыть соль": {
+        "resource": "соль",
+        "results": [
+            "Вы добыли одну единицу соли.",
+            "Вы добыли две единицы соли.",
+            "Вы не смогли добыть соль. Нарост слишком крепко держался на стене пещеры и не поддался когтям."
+        ],
+        "weights": [50, 20, 30],
+        "amounts": [1, 2, 0]
+    },
+    "добыть капельки янтаря": {
+        "resource": "капельки янтаря",
+        "results": [
+            "Вы добыли одну капельку янтаря.",
+            "Вы добыли две капельки янтаря.",
+            "Вы не смогли добыть капельки янтаря. Они слишком глубоко засели в камне и не поддались когтям."
+        ],
+        "weights": [40, 20, 40],
+        "amounts": [1, 2, 0]
+    },
+    "добыть мед": {
+        "resource": "мед",
+        "results": [
+            "Вы действовали осторожно, почти не потревожив пчел. Их негромкое гудение осталось где-то над ухом, а вы с успехом добыли одну единицу меда.",
+            "Вы работали недостаточно осторожно. Пчелы заметили движение и одна из них резко ужалила вас в щеку. Область укуса обожгло острой болью, но одну единицу меда вы все же успели добыть.",
+            "Вы не смогли добыть мед: пчела впилась жалом в плечо. Боль вспыхнула горячей волной, и лапы сами собой отдернулись от улья.",
+            "Вы добыли две единицы меда, но расплатились за это: пчела ужалила вас в нос. Кончик носа обожгло резкой болью, а по морде растеклось неприятное жжение."
+        ],
+        "weights": [20, 30, 30, 20],
+        "amounts": [1, 1, 0, 2]
+    }
+}
+
 
 def get_weather():
     msk_time = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
@@ -553,6 +607,7 @@ def get_player(data, user_id):
     player.setdefault("selected", None)
     player.setdefault("buildings", {})
     player.setdefault("plants", {"гроза": {}, "река": {}})
+    player.setdefault("resources", {})
     player.setdefault("smell", {
         "гроза": {"percent": START_SMELL, "last_decay": time.time()},
         "река": {"percent": START_SMELL, "last_decay": time.time()}
@@ -768,6 +823,17 @@ def handle_message(text, player, peer_id):
             return None, None
         else:
             return "Неверный формат. Напиши: переход от [Локация] до [Локация]", None
+
+    if text in RESOURCE_DATA:
+        cmd = RESOURCE_DATA[text]
+        idx = random.choices(range(len(cmd["results"])), weights=cmd["weights"], k=1)[0]
+        res_text = cmd["results"][idx]
+        amt = cmd["amounts"][idx]
+        if amt > 0:
+            player.setdefault("resources", {})
+            res_name = cmd["resource"]
+            player["resources"][res_name] = player["resources"].get(res_name, 0) + amt
+        return res_text, None
 
     if player.get("step") == "hunt_wait_animal":
         if text in HUNT_DATA:
