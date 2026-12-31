@@ -20,10 +20,10 @@ REPAIR_BONUS = 10
 MAX_DURABILITY = 100
 START_DURABILITY = 80
 
-START_DEADWOOD = 90
-START_BRANCH = 90
-START_TRASH = 90
-START_SMELL = 60
+START_DEADWOOD = 80
+START_BRANCH = 80
+START_TRASH = 80
+START_SMELL = 80
 SMELL_REPAIR = 5
 
 PLANT_TRIBES = ("гроза", "река")
@@ -614,9 +614,37 @@ def load_data():
     return {}
 
 
+def get_shared(data):
+    shared = data.setdefault("_shared", {})
+    shared.setdefault("buildings", {})
+    shared.setdefault("smell", {
+        "гроза": {"percent": START_SMELL, "last_decay": time.time()},
+        "река": {"percent": START_SMELL, "last_decay": time.time()}
+    })
+    for loc_name, buildings in LOCATIONS.items():
+        shared["buildings"].setdefault(loc_name, {})
+        for key in buildings:
+            shared["buildings"][loc_name].setdefault(key, {"durability": START_DURABILITY, "last_decay": time.time()})
+    for system, locs_dict, start_val in [("deadwood", DEADWOOD_LOCS, START_DEADWOOD),
+                                         ("branches", BRANCH_LOCS, START_BRANCH),
+                                         ("trash", TRASH_LOCS, START_TRASH)]:
+        shared.setdefault(system, {})
+        for loc in locs_dict.keys():
+            shared[system].setdefault(loc, {"percent": start_val, "last_decay": time.time()})
+    return shared
+
+
 def save_data(data):
+    shared = data.get("_shared")
+    to_save = {"_shared": shared}
+    for uid, p in data.items():
+        if uid == "_shared":
+            continue
+        if isinstance(p, dict):
+            p2 = {k: v for k, v in p.items() if k not in ("buildings", "smell", "deadwood", "branches", "trash")}
+            to_save[uid] = p2
     with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        json.dump(to_save, f, ensure_ascii=False, indent=2)
 
 
 def get_player(data, user_id):
@@ -626,29 +654,14 @@ def get_player(data, user_id):
     player = data[uid]
     player.setdefault("step", "idle")
     player.setdefault("selected", None)
-    player.setdefault("buildings", {})
     player.setdefault("plants", {"гроза": {}, "река": {}})
     player.setdefault("resources", {})
-    player.setdefault("smell", {
-        "гроза": {"percent": START_SMELL, "last_decay": time.time()},
-        "река": {"percent": START_SMELL, "last_decay": time.time()}
-    })
-
-    for loc_name, buildings in LOCATIONS.items():
-        if loc_name not in player["buildings"]:
-            player["buildings"][loc_name] = {}
-        for key in buildings:
-            if key not in player["buildings"][loc_name]:
-                player["buildings"][loc_name][key] = {"durability": START_DURABILITY, "last_decay": time.time()}
-
-    for system, locs_dict, start_val in [("deadwood", DEADWOOD_LOCS, START_DEADWOOD),
-                                         ("branches", BRANCH_LOCS, START_BRANCH),
-                                         ("trash", TRASH_LOCS, START_TRASH)]:
-        if system not in player:
-            player[system] = {}
-        for loc in locs_dict.keys():
-            if loc not in player[system]:
-                player[system][loc] = {"percent": start_val, "last_decay": time.time()}
+    shared = get_shared(data)
+    player["buildings"] = shared["buildings"]
+    player["smell"] = shared["smell"]
+    player["deadwood"] = shared["deadwood"]
+    player["branches"] = shared["branches"]
+    player["trash"] = shared["trash"]
     return player
 
 
