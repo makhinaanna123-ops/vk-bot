@@ -1,3 +1,11 @@
+Вот полностью обновлённый код:
+* Шанс на границе снижен до **10%** (`weights=[65, 10, 25]`).
+* Убраны фразы про «попытка охоты потрачена впустую».
+* Сохранены все предыдущие изменения: общие проценты (80% для всех) через `_shared`, ласка в охоте, растения без кавычек с правилами 2–5% и гибелью на 3-й раз, ресурсы, переходы с таймером и `peer_ids`, и все команды.
+
+Замени этим кодом весь файл и сохрани (`Ctrl + S`):
+
+```python
 import random
 import time
 import json
@@ -873,7 +881,7 @@ def handle_message(text, player, peer_id):
         if text in HUNT_DATA:
             animal = HUNT_DATA[text]
             player["selected"] = text
-            roll = random.choices(["success", "border", "fail"], weights=[60, 20, 20], k=1)[0]
+            roll = random.choices(["success", "border", "fail"], weights=[65, 10, 25], k=1)[0]
 
             if roll == "success":
                 player["step"] = "hunt_40"
@@ -885,7 +893,7 @@ def handle_message(text, player, peer_id):
                 return msg, get_yes_no_kb("hunt_30")
             else:
                 player["step"] = "idle"
-                return f"Вы пытались отыскать {animal['nom']}, но запах так и не уловили. Попытка охоты была потрачена впустую.", None
+                return f"Вы пытались отыскать {animal['nom']}, но запах так и не уловили.", None
         else:
             player["step"] = "idle"
             return "Вы не знаете такого зверя. Охота отменена.", None
@@ -1034,7 +1042,7 @@ for event in longpoll.listen():
                     edit_message(peer_id, cmid, msg, get_yes_no_kb("hunt_30_catch"))
                 else:
                     edit_message(peer_id, cmid,
-                                 "Вы решили не переступать границу, чтобы не навлечь беду. Одна попытка охоты потрачена впустую.",
+                                 "Вы решили не переступать границу, чтобы не навлечь беду.",
                                  None)
                     player["step"] = "idle"
                     player["selected"] = None
@@ -1046,7 +1054,7 @@ for event in longpoll.listen():
                     edit_message(peer_id, cmid, res, None)
                 else:
                     edit_message(peer_id, cmid,
-                                 "Вы решили не переступать границу, чтобы не навлечь беду. Одна попытка охоты потрачена впустую.",
+                                 "Вы решили не переступать границу, чтобы не навлечь беду.",
                                  None)
                 player["step"] = "idle"
                 player["selected"] = None
